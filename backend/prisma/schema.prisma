@@ -1,0 +1,173 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                String   @id @default(cuid())
+  email             String   @unique
+  password          String
+  firstName         String
+  lastName          String
+  age               Int?
+  location          String?
+  education         String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  profile           UserProfile?
+  recommendations   Recommendation[]
+  chatSessions      ChatSession[]
+  applications      Application[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Skills and Interests
+  skills           String[] // JSON array of skills
+  interests        String[] // JSON array of interests
+  
+  // Personality Assessment
+  personalityType  String?  // MBTI or Big Five result
+  personalityData  Json?    // Raw personality assessment data
+  
+  // Career Goals
+  careerGoals      String?
+  preferredIndustries String[] // JSON array of preferred industries
+  salaryExpectations  Float?
+  workLifeBalance  String?  // flexible, strict, etc.
+  
+  // Constraints
+  geographicConstraints String?
+  timeConstraints   String?
+  financialConstraints Float?
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("user_profiles")
+}
+
+model CareerPath {
+  id               String   @id @default(cuid())
+  title            String
+  description      String
+  industry         String
+  averageSalary    Float?
+  growthRate       Float?
+  requirements     String[] // Required skills
+  educationLevel   String
+  experienceLevel  String
+  workEnvironment  String?
+  
+  recommendations  Recommendation[]
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([title, industry])
+  @@map("career_paths")
+}
+
+model EducationProgram {
+  id               String   @id @default(cuid())
+  title            String
+  institution      String
+  description      String
+  duration         String
+  cost             Float?
+  level            String   // Bachelor's, Master's, Certificate, etc.
+  mode             String   // Online, In-person, Hybrid
+  requirements     String[] // Prerequisites
+  outcomes         String[] // Career outcomes
+  
+  recommendations  Recommendation[]
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([title, institution])
+  @@map("education_programs")
+}
+
+model Recommendation {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type             String   // "career" or "education"
+  careerPathId     String?
+  careerPath       CareerPath? @relation(fields: [careerPathId], references: [id])
+  educationProgramId String?
+  educationProgram EducationProgram? @relation(fields: [educationProgramId], references: [id])
+  
+  score            Float    // Relevance score (0-100)
+  reasoning        String   // AI-generated reasoning
+  matchFactors     String[] // What factors made this a good match
+  
+  isViewed         Boolean  @default(false)
+  isSaved          Boolean  @default(false)
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("recommendations")
+}
+
+model ChatSession {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  title            String?
+  messages         ChatMessage[]
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id               String   @id @default(cuid())
+  sessionId        String
+  session          ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  
+  role             String   // "user" or "assistant"
+  content          String
+  metadata         Json?    // Additional context or attachments
+  
+  createdAt        DateTime @default(now())
+
+  @@map("chat_messages")
+}
+
+model Application {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  type             String   // "job", "education", "scholarship"
+  title            String
+  organization     String
+  status           String   // "applied", "in_progress", "accepted", "rejected"
+  applicationDate  DateTime
+  notes            String?
+  
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("applications")
+}
